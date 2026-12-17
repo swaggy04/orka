@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Environment / secrets
+.env
+.env.*
+backend/.env
+backend/serviceAccountKey.json
+*serviceAccountKey*.json
+*.pem
+*.key
+
+# Logs / builds
+*.log
+dist/
+build/
+.DS_Store
