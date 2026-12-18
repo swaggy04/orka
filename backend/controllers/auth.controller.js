@@ -1,10 +1,10 @@
 import { app } from "../config/firebase.js";
 import { getAuth } from "firebase-admin/auth";
 import User from "../models/user.model.js";
-import jwt from "jsonwebtoken"
+import jwt from "jsonwebtoken";
 export const login = async (req, res) => {
   try {
-    const { token:firebasetoken } = req.body;
+    const { token: firebasetoken } = req.body;
     if (!firebasetoken) {
       return res.status(400).json({
         message: "token not found",
@@ -31,17 +31,29 @@ export const login = async (req, res) => {
       },
     );
 
-    const token= await jwt.sign({userId:user._id},process.env.JWT_SECRET,{expiresIn:"7d"})
-    res.cookie("token",token,{
-      httpOnly:"true",
-      secure:"false",
-      sameSite:"strict",
-      maxAge:"7*24*60*60*1000"
-    })
-    return res.status(200).json(user)
-
+    const token = await jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+    res.cookie("token", token, {
+      httpOnly: "true",
+      secure: "false",
+      sameSite: "strict",
+      maxAge: "7*24*60*60*1000",
+    });
+    return res.status(200).json(user);
   } catch (error) {
-    return res.status(500).json({message:`login error ${error}`})
+    return res.status(500).json({ message: `login error ${error}` });
+  }
+};
 
+export const logout = async (req, res) => {
+  try {
+    res.clearCookie("token", {
+      httpOnly: "true",
+      secure: "false",
+      sameSite: "strict",
+      maxAge: "7*24*60*60*1000",
+    });
+    return res.status(200).json({ message: "loggedout successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: `logout error ${error}` });
   }
 };
