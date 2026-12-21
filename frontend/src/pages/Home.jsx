@@ -11,7 +11,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Bot, LogOut, PlusIcon, Settings, UserRound, Workflow } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
+import { logout } from "@/features/auth";
+import { setUserData } from "@/redux/userSlice";
 const hideScrollbar = "[ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const darkPanel =
   "border border-white/10 bg-white/[0.04] shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl";
@@ -24,8 +27,16 @@ const iconBtn =
 const whiteBtn = "rounded-xl border-0 bg-white text-zinc-900 hover:bg-zinc-200 hover:text-zinc-900";
 
 function Home() {
+  const [logoutLoading, setLogoutLoading] = useState(false);
   const { userData } = useSelector((state) => state.user);
+  const dispatch = useDispatch();
 
+  const handleLogout = async () => {
+    setLogoutLoading(true);
+    await logout();
+    dispatch(setUserData(null));
+    setLogoutLoading(false);
+  };
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,#111113_0%,#070708_55%,#000000_100%)] text-white">
       <div
@@ -43,40 +54,48 @@ function Home() {
                 <Workflow size={17} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className={`w-56 ${menuContent}`}>
-                <DropdownMenuItem aschild>
-                  <Link to={"/agents"} className="flex items-center gap-2.5 py-2.5">
-                    <Bot />
-                    My Agents
-                  </Link>
-                </DropdownMenuItem>
+                <DropdownMenuItem
+                  render={
+                    <Link to={"/agents"} className="flex items-center gap-2.5 py-2.5">
+                      <Bot />
+                      My Agents
+                    </Link>
+                  }
+                />
                 <DropdownMenuSeparator className={menuSeparator} />
-                <DropdownMenuItem aschild>
-                  <Link to={"/agents/new"} className="flex items-center gap-2.5 py-2.5">
-                    <PlusIcon />
-                    New Agents
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem aschild>
-                  <Link to={"/integrations"} className="flex items-center gap-2.5 py-2.5">
-                    <Settings />
-                    Integration
-                  </Link>
-                </DropdownMenuItem>
+                <DropdownMenuItem
+                  render={
+                    <Link to={"/agents/new"} className="flex items-center gap-2.5 py-2.5">
+                      <PlusIcon />
+                      New Agents
+                    </Link>
+                  }
+                />
+                <DropdownMenuItem
+                  render={
+                    <Link to={"/integrations"} className="flex items-center gap-2.5 py-2.5">
+                      <Settings />
+                      Integration
+                    </Link>
+                  }
+                />
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
-              <DropdownMenuTrigger aschild>
-                <button
-                  type="button"
-                  aria-label="Open profile menu"
-                  className="flex size-9 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.05]"
-                >
-                  {userData?.profilePicture ? (
-                    <img src={userData?.profilePicture} alt="profile" referrerPolicy="no-referrer" />
-                  ) : (
-                    <UserRound size={17} className="text-zinc-100" />
-                  )}
-                </button>
+              <DropdownMenuTrigger
+                aria-label="Open profile menu"
+                className="flex size-9 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.05]"
+              >
+                {userData?.profilePicture ? (
+                  <img
+                    src={userData?.profilePicture}
+                    alt="profile"
+                    referrerPolicy="no-referrer"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <UserRound size={17} className="text-zinc-100" />
+                )}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className={`w-65 ${menuContent}`}>
                 <div className="flex items-center gap-3 px-3 py-3">
@@ -86,10 +105,7 @@ function Home() {
                   </div>
                 </div>
                 <DropdownMenuSeparator className={menuSeparator} />
-                <DropdownMenuItem
-                  asChild
-                  className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-red-400 focus:bg-red-500/10 focus:text-red-400"
-                >
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-red-400 focus:bg-red-500/10 focus:text-red-400">
                   <LogOut size={16} /> Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
