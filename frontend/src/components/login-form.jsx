@@ -4,17 +4,20 @@ import { cn } from "@/lib/utils";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "@/firebase";
 import { login } from "@/features/auth";
+import { useDispatch } from "react-redux";
+import { setUserData } from "@/redux/userSlice";
 
 export function LoginForm({ className, ...props }) {
 
 
-
+const dispatch = useDispatch()
 const handleGoogleLogin=async ()=>{
   try {
     const result=await signInWithPopup(auth,googleProvider)
     const token = await result.user.getIdToken()
     const data = await login(token)
     console.log(data)
+    dispatch(setUserData(data))
   } catch (error) {
     console.log(error)
   }
