@@ -16,3 +16,5 @@ backend/serviceAccountKey.json
 dist/
 build/
 .DS_Store
+
+.vscode/
