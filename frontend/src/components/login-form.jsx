@@ -3,6 +3,7 @@ import { FcGoogle } from "react-icons/fc";
 import { cn } from "@/lib/utils";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "@/firebase";
+import { login } from "@/features/auth";
 
 export function LoginForm({ className, ...props }) {
 
@@ -10,13 +11,14 @@ export function LoginForm({ className, ...props }) {
 
 const handleGoogleLogin=async ()=>{
   try {
-    const data=await signInWithPopup(auth,googleProvider)
+    const result=await signInWithPopup(auth,googleProvider)
+    const token = await result.user.getIdToken()
+    const data = await login(token)
     console.log(data)
   } catch (error) {
     console.log(error)
   }
 }
-
 
   return (
     <div
