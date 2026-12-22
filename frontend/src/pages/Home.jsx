@@ -105,8 +105,17 @@ function Home() {
                   </div>
                 </div>
                 <DropdownMenuSeparator className={menuSeparator} />
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-red-400 focus:bg-red-500/10 focus:text-red-400">
-                  <LogOut size={16} /> Logout
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                >
+                  {logoutLoading ? (
+                    "logging out ....."
+                  ) : (
+                    <>
+                      <LogOut size={16} /> Logout
+                    </>
+                  )}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
