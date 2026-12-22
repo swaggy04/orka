@@ -4,6 +4,7 @@ import connectDb from "./config/db.js"
 import cors from "cors"
 import cookieParser from "cookie-parser"
 import authRouter from "./routes/auth.route.js"
+import agentRouter from "./routes/agent.route.js"
 
 dotenv.config()
 
@@ -17,6 +18,7 @@ app.use(cors({
 app.use(cookieParser())
 
 app.use("/api/auth",authRouter)
+app.use("/api/agents",agentRouter)
 const port = process.env.PORT || 5000
 
 app.listen(port,()=>{
