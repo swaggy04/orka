@@ -5,6 +5,7 @@ import {
   Bot,
   Calculator,
   CalendarDays,
+  Check,
   FileText,
   Globe,
   LoaderCircle,
@@ -18,6 +19,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deleteAgent, getAllAgents } from "@/features/agent";
+import { useDispatch, useSelector } from "react-redux";
+import { setAgents, setAgentsLoading, setDelete, setSelectedAgent } from "@/redux/agentSlice";
 
 const TOOL_ICONS = {
   "Web Search": Globe,
@@ -37,14 +40,15 @@ const formatDate = (value) => {
 
 function Agents() {
   const navigate = useNavigate();
-  const [agents, setAgents] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
+  const dispatch = useDispatch();
+  const { agents, agentsLoading: loading, selectedAgent } = useSelector((state) => state.agent);
+  const agentList = Array.isArray(agents) ? agents : [];
 
   const fetchAgents = async () => {
-    setLoading(true);
+    dispatch(setAgentsLoading(true));
     setError("");
     try {
       const data = await getAllAgents();
@@ -52,12 +56,12 @@ function Agents() {
         setError("Could not load your agents. Please try again.");
         return;
       }
-      setAgents(Array.isArray(data) ? data : []);
+      dispatch(setAgents(Array.isArray(data) ? data : []));
     } catch (err) {
       console.log(err);
       setError("Could not load your agents. Please try again.");
     } finally {
-      setLoading(false);
+      dispatch(setAgentsLoading(false));
     }
   };
 
@@ -74,13 +78,21 @@ function Agents() {
         setDeleteError(`Could not delete "${agent.name}". Please try again.`);
         return;
       }
-      setAgents((prev) => prev.filter((item) => item._id !== agent._id));
+      dispatch(setDelete(agent._id));
+      if (selectedAgent === agent._id) {
+        dispatch(setSelectedAgent(""));
+      }
     } catch (err) {
       console.log(err);
       setDeleteError(`Could not delete "${agent.name}". Please try again.`);
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const handleUseAgent = (agent) => {
+    dispatch(setSelectedAgent(agent._id));
+    navigate("/");
   };
 
   return (
@@ -149,7 +161,7 @@ function Agents() {
                     Try again
                   </Button>
                 </div>
-              ) : agents.length === 0 ? (
+              ) : agentList.length === 0 ? (
                 <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/2 px-6 py-16 text-center">
                   <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-zinc-300">
                     <Bot size={24} />
@@ -170,7 +182,7 @@ function Agents() {
               ) : (
                 <>
                   <p className="mb-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">
-                    {agents.length} {agents.length === 1 ? "agent" : "agents"}
+                    {agentList.length} {agentList.length === 1 ? "agent" : "agents"}
                   </p>
 
                   {deleteError && (
@@ -180,9 +192,10 @@ function Agents() {
                   )}
 
                   <div className="grid gap-3.5">
-                    {agents.map((agent) => {
+                    {agentList.map((agent) => {
                       const created = formatDate(agent.createdAt);
                       const isDeleting = deletingId === agent._id;
+                      const isSelected = selectedAgent === agent._id;
 
                       return (
                         <article
@@ -231,19 +244,16 @@ function Agents() {
                               disabled={isDeleting}
                               className="gap-2 rounded-xl border-white/10 bg-white/3 text-zinc-300 hover:border-red-400/20 hover:bg-red-500/10 hover:text-red-400"
                             >
-                              {isDeleting ? (
-                                <LoaderCircle size={15} className="animate-spin" />
-                              ) : (
-                                <Trash2 size={15} />
-                              )}
+                              {isDeleting ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
                               {isDeleting ? "Deleting..." : "Delete"}
                             </Button>
                             <Button
                               type="button"
+                              onClick={() => handleUseAgent(agent)}
                               className="gap-2 rounded-xl bg-white px-4 text-zinc-900 hover:bg-zinc-200"
                             >
-                              <MessageSquare size={15} />
-                              Use agent
+                              {isSelected ? <Check size={15} /> : <MessageSquare size={15} />}
+                              {isSelected ? "Selected" : "Use agent"}
                             </Button>
                           </div>
                         </article>

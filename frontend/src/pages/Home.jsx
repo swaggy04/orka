@@ -10,12 +10,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowUp, Bot, FileText, ImagePlus, LogOut, Mail, PlusIcon, Settings, UserRound, Workflow } from "lucide-react";
+import {
+  ArrowUp,
+  Bot,
+  Check,
+  ChevronDown,
+  FileText,
+  ImagePlus,
+  LogOut,
+  Mail,
+  PlusIcon,
+  Settings,
+  UserRound,
+  Workflow,
+} from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useDispatch, useSelector } from "react-redux";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logout } from "@/features/auth";
+import { getAllAgents } from "@/features/agent";
 import { setUserData } from "@/redux/userSlice";
+import { setAgents, setAgentsLoading, setSelectedAgent } from "@/redux/agentSlice";
 const hideScrollbar = "[ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const darkPanel =
   "border border-white/10 bg-white/[0.04] shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl";
@@ -41,6 +56,27 @@ function Home() {
     },
   ]);
   const dispatch = useDispatch();
+  const { agents, selectedAgent } = useSelector((state) => state.agent);
+  const agentList = Array.isArray(agents) ? agents : [];
+  const selectedAgentObj = agentList.find((agent) => agent._id === selectedAgent) || null;
+
+  useEffect(() => {
+    const loadAgents = async () => {
+      if (!userData) return;
+      dispatch(setAgentsLoading(true));
+      try {
+        const data = await getAllAgents();
+        if (Array.isArray(data)) {
+          dispatch(setAgents(data));
+        }
+      } catch (error) {
+        console.log(error);
+      } finally {
+        dispatch(setAgentsLoading(false));
+      }
+    };
+    loadAgents();
+  }, [dispatch, userData]);
 
   const handleLogout = async () => {
     setLogoutLoading(true);
@@ -197,7 +233,6 @@ function Home() {
                             rounded-br-md text-white ${darkPanel}`
                           : " text-zinc-200"
                       }`}
-
                     >
                       <p className="whitespace-pre-wrap">{message.content}</p>
                     </div>
@@ -228,7 +263,7 @@ function Home() {
                   <Textarea
                     rows={1}
                     aria-label="Message Orka"
-                    placeholder="Ask Orka anything..."
+                    placeholder={selectedAgentObj ? `Message ${selectedAgentObj.name}...` : "Ask Orka anything..."}
                     className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border-0 bg-transparent px-3.5 py-3 text-sm text-white shadow-none placeholder:text-zinc-500 focus-visible:border-0 focus-visible:ring-0"
                   />
                   <Button
@@ -239,6 +274,54 @@ function Home() {
                     <ArrowUp size={18} />
                   </Button>
                 </div>
+
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-1.5 pt-2 pb-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      aria-label="Select an agent"
+                      className="inline-flex h-8 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.08] hover:text-white focus-visible:ring-3 focus-visible:ring-white/20"
+                    >
+                      <Bot size={14} className={selectedAgentObj ? "text-white" : "text-zinc-500"} />
+                      <span className={selectedAgentObj ? "text-zinc-100" : "text-zinc-500"}>
+                        {selectedAgentObj ? selectedAgentObj.name : "No agent selected"}
+                      </span>
+                      <ChevronDown size={14} className="text-zinc-500" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className={`w-60 ${menuContent}`}>
+                      {agentList.length === 0 ? (
+                        <p className="px-2.5 py-2 text-xs text-zinc-500">No agents created yet</p>
+                      ) : (
+                        agentList.map((agent) => {
+                          const isSelected = agent._id === selectedAgent;
+                          return (
+                            <DropdownMenuItem
+                              key={agent._id}
+                              onClick={() => dispatch(setSelectedAgent(agent._id))}
+                              className="flex cursor-pointer items-center gap-2.5 rounded-xl py-2.5 text-zinc-300 focus:bg-white/10 focus:text-white"
+                            >
+                              <Bot size={15} className="text-zinc-400" />
+                              <span className="flex-1 truncate">{agent.name}</span>
+                              {isSelected && <Check size={14} className="text-white" />}
+                            </DropdownMenuItem>
+                          );
+                        })
+                      )}
+                      <DropdownMenuSeparator className={menuSeparator} />
+                      <DropdownMenuItem
+                        render={
+                          <Link to={"/agents/new"} className="flex items-center gap-2.5 py-2.5">
+                            <PlusIcon size={15} />
+                            New agent
+                          </Link>
+                        }
+                      />
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <span className="text-[11px] text-zinc-500">
+                    {selectedAgentObj ? `Chatting with ${selectedAgentObj.name}` : "Pick an agent to start chatting"}
+                  </span>
+                </div>
               </form>
               <p className="mt-2 text-center text-[11px] text-zinc-600">
                 Orka can make mistakes. Check important info.
@@ -246,7 +329,7 @@ function Home() {
             </div>
           </section>
         </main>
-      </div>  
+      </div>
     </div>
   );
 }
