@@ -1,19 +1,19 @@
 import { HumanMessage } from "@langchain/core/messages";
-import chatGraph from "../utils/chatGraph";
+import chatGraph from "../utils/chatGraph.js";
 export const chat = async (req, res) => {
   try {
     const { message } = req.body;
-    if (!threadId || !message) {
-      return res.status(400).json({ message: "threadId and message required" });
+    if ( !message) {
+      return res.status(400).json({ message: " message required" });
     }
 
-    const threadId = String(req.user._id);
+    const threadId = String(req.user._id).toString();
     const data = await chatGraph.invoke(
       {
         messages: [new HumanMessage(message)],
       },
       {
-        configurable: { threadId },
+        configurable: { thread_id:threadId },
       },
     );
     const lastMessage = data.messages[data.messages.length - 1].content;
