@@ -1,7 +1,9 @@
 import { StateGraph, MessagesAnnotation } from "@langchain/langgraph";
 import { ChatGroq } from "@langchain/groq";
-import { MemorySaver, StateGraph, StateSchema, MessagesValue, GraphNode, START } from "@langchain/langgraph";
-import { MongoDBStore } from "@langchain/langgraph-checkpoint-mongodb";
+import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
+import { MongoClient } from "mongodb";
+import dotenv from "dotenv"
+dotenv.config()
 
 const llm = new ChatGroq({
   model: "openai/gpt-oss-120b",

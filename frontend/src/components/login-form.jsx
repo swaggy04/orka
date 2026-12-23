@@ -16,8 +16,9 @@ const handleGoogleLogin=async ()=>{
     const result=await signInWithPopup(auth,googleProvider)
     const token = await result.user.getIdToken()
     const data = await login(token)
-    console.log(data)
-    dispatch(setUserData(data))
+    if (data) {
+      dispatch(setUserData(data))
+    }
   } catch (error) {
     console.log(error)
   }
