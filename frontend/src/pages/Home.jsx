@@ -10,7 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Bot, LogOut, PlusIcon, Settings, UserRound, Workflow } from "lucide-react";
+import { ArrowUp, Bot, FileText, ImagePlus, LogOut, Mail, PlusIcon, Settings, UserRound, Workflow } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import { logout } from "@/features/auth";
@@ -29,6 +30,16 @@ const whiteBtn = "rounded-xl border-0 bg-white text-zinc-900 hover:bg-zinc-200 h
 function Home() {
   const [logoutLoading, setLogoutLoading] = useState(false);
   const { userData } = useSelector((state) => state.user);
+  const [messages, setmessages] = useState([
+    {
+      role: "user",
+      content: "hello",
+    },
+    {
+      role: "assistant",
+      content: "hi",
+    },
+  ]);
   const dispatch = useDispatch();
 
   const handleLogout = async () => {
@@ -121,7 +132,121 @@ function Home() {
             </DropdownMenu>
           </div>
         </header>
-      </div>
+        <main className="flex min-h-0 flex-1 flex-col">
+          <section className="flex min-h-0 flex-1 flex-col">
+            <div className={`min-h-0 flex-1 overflow-y-auto ${hideScrollbar}`}>
+              <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+                {messages.length === 0 && (
+                  <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                    <div className="flex size-16 items-center justify-center rounded-2xl bg-white text-zinc-900 shadow-sm">
+                      <Workflow size={30} />
+                    </div>
+
+                    <p className="mt-6 text-sm text-zinc-400">
+                      Hi, <span className="font-medium text-zinc-100">{userData?.name || "User"}</span>
+                    </p>
+
+                    <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+                      Can I help you with anything?
+                    </h1>
+
+                    <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">
+                      Ask questions, automate tasks, or upload an image to prepare an Instagram post.
+                    </p>
+
+                    <div className="mt-10 grid w-full max-w-xl gap-2.5 sm:grid-cols-3">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                      >
+                        <Mail size={17} className="shrink-0 text-zinc-400" />
+                        <span className="font-medium">Draft an email</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                      >
+                        <FileText size={17} className="shrink-0 text-zinc-400" />
+                        <span className="font-medium">Summarize a document</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                      >
+                        <ImagePlus size={17} className="shrink-0 text-zinc-400" />
+                        <span className="font-medium">Describe an image</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {messages.map((message, index) => (
+                  <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                    {message.role === "assistant" && (
+                      <div
+                        className="mr-3 mt-1 grid size-8 shrink-0
+                        place-items-center rounded-lg bg-white text-zinc-900"
+                      >
+                        <Workflow />
+                      </div>
+                    )}
+                    <div
+                      className={`max-w-[90%] break-words px-4 py-3 text-sm
+                      leading-7 sm:max-w-[80%] ${
+                        message.role === "user"
+                          ? `rounded-2xl
+                            rounded-br-md text-white ${darkPanel}`
+                          : " text-zinc-200"
+                      }`}
+
+                    >
+                      <p className="whitespace-pre-wrap">{message.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="shrink-0 px-4 pb-5 sm:px-6">
+              <form className={`mx-auto w-full max-w-3xl rounded-2xl p-2 ${darkPanel}`}>
+                <div className="flex items-end gap-2">
+                  <div className="group relative shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label="Attach image"
+                      className="size-11 rounded-xl border border-white/10 bg-white/[0.04] p-0 text-zinc-300 hover:bg-white/10 hover:text-white"
+                    >
+                      <ImagePlus size={18} />
+                    </Button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 rounded-lg border border-white/10 bg-neutral-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-zinc-200 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      Attach image here
+                    </span>
+                  </div>
+                  <Textarea
+                    rows={1}
+                    aria-label="Message Orka"
+                    placeholder="Ask Orka anything..."
+                    className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border-0 bg-transparent px-3.5 py-3 text-sm text-white shadow-none placeholder:text-zinc-500 focus-visible:border-0 focus-visible:ring-0"
+                  />
+                  <Button
+                    type="button"
+                    aria-label="Send message"
+                    className={`${whiteBtn} size-11 shrink-0 rounded-xl p-0`}
+                  >
+                    <ArrowUp size={18} />
+                  </Button>
+                </div>
+              </form>
+              <p className="mt-2 text-center text-[11px] text-zinc-600">
+                Orka can make mistakes. Check important info.
+              </p>
+            </div>
+          </section>
+        </main>
+      </div>  
     </div>
   );
 }
