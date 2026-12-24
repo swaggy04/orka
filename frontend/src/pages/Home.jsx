@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-
+import { chat } from "@/features/chat";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,21 +45,12 @@ const whiteBtn = "rounded-xl border-0 bg-white text-zinc-900 hover:bg-zinc-200 h
 function Home() {
   const [logoutLoading, setLogoutLoading] = useState(false);
   const { userData } = useSelector((state) => state.user);
-  const [messages, setmessages] = useState([
-    {
-      role: "user",
-      content: "hello",
-    },
-    {
-      role: "assistant",
-      content: "hi",
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
   const dispatch = useDispatch();
   const { agents, selectedAgent } = useSelector((state) => state.agent);
   const agentList = Array.isArray(agents) ? agents : [];
   const selectedAgentObj = agentList.find((agent) => agent._id === selectedAgent) || null;
-
+  const [message, setMessage] = useState("");
   useEffect(() => {
     const loadAgents = async () => {
       if (!userData) return;
@@ -83,6 +74,34 @@ function Home() {
     await logout();
     dispatch(setUserData(null));
     setLogoutLoading(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const text = message.trim();
+    if (!text) return;
+
+    setMessage("");
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "user",
+        content: text,
+      },
+    ]);
+
+    if (selectedAgent==="") {
+      const res = await chat(text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            typeof res === "string" ? res : res?.aiResponse || res?.response?.data?.message || "something went wrong",
+        },
+      ]);
+      return;
+    }
   };
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,#111113_0%,#070708_55%,#000000_100%)] text-white">
@@ -131,7 +150,7 @@ function Home() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Open profile menu"
-                className="flex size-9 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.05]"
+                className="flex size-9 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5"
               >
                 {userData?.profilePicture ? (
                   <img
@@ -193,21 +212,21 @@ function Home() {
                     <div className="mt-10 grid w-full max-w-xl gap-2.5 sm:grid-cols-3">
                       <button
                         type="button"
-                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/3 px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/6 focus-visible:ring-3 focus-visible:ring-white/20"
                       >
                         <Mail size={17} className="shrink-0 text-zinc-400" />
                         <span className="font-medium">Draft an email</span>
                       </button>
                       <button
                         type="button"
-                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/3 px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/6 focus-visible:ring-3 focus-visible:ring-white/20"
                       >
                         <FileText size={17} className="shrink-0 text-zinc-400" />
                         <span className="font-medium">Summarize a document</span>
                       </button>
                       <button
                         type="button"
-                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.06] focus-visible:ring-3 focus-visible:ring-white/20"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/3 px-3.5 py-3 text-left text-sm text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/6 focus-visible:ring-3 focus-visible:ring-white/20"
                       >
                         <ImagePlus size={17} className="shrink-0 text-zinc-400" />
                         <span className="font-medium">Describe an image</span>
@@ -226,7 +245,7 @@ function Home() {
                       </div>
                     )}
                     <div
-                      className={`max-w-[90%] break-words px-4 py-3 text-sm
+                      className={`max-w-[90%] wrap-break-word px-4 py-3 text-sm
                       leading-7 sm:max-w-[80%] ${
                         message.role === "user"
                           ? `rounded-2xl
@@ -242,14 +261,14 @@ function Home() {
             </div>
 
             <div className="shrink-0 px-4 pb-5 sm:px-6">
-              <form className={`mx-auto w-full max-w-3xl rounded-2xl p-2 ${darkPanel}`}>
+              <form onSubmit={handleSubmit} className={`mx-auto w-full max-w-3xl rounded-2xl p-2 ${darkPanel}`}>
                 <div className="flex items-end gap-2">
                   <div className="group relative shrink-0">
                     <Button
                       type="button"
                       variant="ghost"
                       aria-label="Attach image"
-                      className="size-11 rounded-xl border border-white/10 bg-white/[0.04] p-0 text-zinc-300 hover:bg-white/10 hover:text-white"
+                      className="size-11 rounded-xl border border-white/10 bg-white/4 p-0 text-zinc-300 hover:bg-white/10 hover:text-white"
                     >
                       <ImagePlus size={18} />
                     </Button>
@@ -261,13 +280,15 @@ function Home() {
                     </span>
                   </div>
                   <Textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
                     rows={1}
                     aria-label="Message Orka"
                     placeholder={selectedAgentObj ? `Message ${selectedAgentObj.name}...` : "Ask Orka anything..."}
                     className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border-0 bg-transparent px-3.5 py-3 text-sm text-white shadow-none placeholder:text-zinc-500 focus-visible:border-0 focus-visible:ring-0"
                   />
                   <Button
-                    type="button"
+                    type="submit"
                     aria-label="Send message"
                     className={`${whiteBtn} size-11 shrink-0 rounded-xl p-0`}
                   >
@@ -275,11 +296,11 @@ function Home() {
                   </Button>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-1.5 pt-2 pb-1">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-white/6 px-1.5 pt-2 pb-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       aria-label="Select an agent"
-                      className="inline-flex h-8 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/[0.08] hover:text-white focus-visible:ring-3 focus-visible:ring-white/20"
+                      className="inline-flex h-8 items-center gap-2 rounded-xl border border-white/10 bg-white/4 px-3 text-xs font-medium text-zinc-300 transition-colors outline-none hover:border-white/15 hover:bg-white/8 hover:text-white focus-visible:ring-3 focus-visible:ring-white/20"
                     >
                       <Bot size={14} className={selectedAgentObj ? "text-white" : "text-zinc-500"} />
                       <span className={selectedAgentObj ? "text-zinc-100" : "text-zinc-500"}>
