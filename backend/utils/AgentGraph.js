@@ -25,7 +25,7 @@ const currentDateTime = new Intl.DateTimeFormat("en-IN", {
 }).format(new Date());
 
 const systemPrompt = `
-${agent.instructions || "You are AutoMate AI, a helpful personal assistant."}
+${agent.instructions || "You are Orka AI, a helpful personal assistant."}
 
 CURRENT DATE AND TIME:
 - Current date and time in Asia/Kolkata: ${currentDateTime}
