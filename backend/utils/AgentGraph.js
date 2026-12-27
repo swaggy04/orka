@@ -18,13 +18,15 @@ const llm = new ChatGroq({
 
 const client = new MongoClient(process.env.MONGODB_URL);
 const checkpointer = new MongoDBSaver({ client, dbName: "langgraph" });
-const currentDateTime = new Intl.DateTimeFormat("en-IN", {
-  timeZone: "Asia/Kolkata",
-  dateStyle: "full",
-  timeStyle: "long",
-}).format(new Date());
 
-const systemPrompt = `
+const createAgentGraph = async (agents, userId) => {
+  const currentDateTime = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "full",
+    timeStyle: "long",
+  }).format(new Date());
+
+  const systemPrompt = `
 ${agent.instructions || "You are Orka AI, a helpful personal assistant."}
 
 CURRENT DATE AND TIME:
@@ -105,28 +107,28 @@ IMPORTANT ACTION RULE:
 - Do not ask for approval in your chat response.
 - Never claim an action succeeded unless the tool confirms success.
 `;
-const chatNode=async (state)=>{
-    const response=await llm.invoke([
-        new SystemMessage()
-    ])
+  const chatNode = async (state) => {
+    const response = await llm.invoke([new SystemMessage()]);
     return {
-        messages:[response]
-    }
-}
-const toolNode = new ToolNode();
-const actionApprovalNode = () => {};
+      messages: [response],
+    };
+  };
+  const toolNode = new ToolNode();
+  const actionApprovalNode = () => {};
 
-const routeAfterChat = () => {};
-const routeAfterApproval = () => {};
+  const routeAfterChat = () => {};
+  const routeAfterApproval = () => {};
 
-const workflow = new StateGraph(MessagesAnnotation)
-  .addNode("chatNode", chatNode)
-  .addNode("tools", ToolNode)
-  .addNode("actionApprovalNode", actionApprovalNode)
-  .addEdge("__start__", "chatNode")
-  .addConditionalEdges("chatNode", routeAfterChat)
-  .addEdge("tools", "chatNode")
-  .addConditionalEdges("actionApprovalNode", "routeAfterApproval")
-  .addEdge("chatNode", "__end__");
+  const workflow = new StateGraph(MessagesAnnotation)
+    .addNode("chatNode", chatNode)
+    .addNode("tools", ToolNode)
+    .addNode("actionApprovalNode", actionApprovalNode)
+    .addEdge("__start__", "chatNode")
+    .addConditionalEdges("chatNode", routeAfterChat)
+    .addEdge("tools", "chatNode")
+    .addConditionalEdges("actionApprovalNode", "routeAfterApproval")
+    .addEdge("chatNode", "__end__");
 
-const chatAgentGraph = workflow.compile({ checkpointer });
+  const chatAgentGraph = workflow.compile({ checkpointer });
+  return chatAgentGraph
+};
