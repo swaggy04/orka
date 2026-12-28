@@ -7,6 +7,8 @@ import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
 import { SystemMessage } from "@langchain/core/messages";
 import { getMcpTools } from "../mcp/langgraph-mcp.js";
+import { DynamicStructuredTool } from "@langchain/core/tools";
+import z from "zod";
 dotenv.config();
 
 const llm = new ChatGroq({
@@ -19,11 +21,61 @@ const llm = new ChatGroq({
 
 const client = new MongoClient(process.env.MONGODB_URL);
 const checkpointer = new MongoDBSaver({ client, dbName: "langgraph" });
+const findTool = (tools, names) => {
+  return tools.find((tool) => names?.includes(tool.name));
+};
 
 export const createAgentGraph = async (agent, userId) => {
   const mcpTools = await getMcpTools();
   console.log(mcpTools.map((tool) => tool.name));
-  const llmWithTools = llm.bindTools(mcpTools);
+  const webSearchMCPTool = findTool(mcpTools, ["web_search", "Orka_web_search"]);
+  const weatherMCPTool = findTool(mcpTools, ["get_weather", "Orka_get_weather"]);
+  const finalTools = [];
+  if (webSearchMCPTool) {
+    finalTools.push(
+      new DynamicStructuredTool({
+        name: "web_search",
+        description: `Search the web for current information, news, tutorials,
+        documentation, and factual questions. Do not use this for live weather or temperature; use get_weather instead.`,
+        schema: z.object({
+          query: z.string().describe("The search query"),
+        }),
+        func: async ({ query }) => {
+          try {
+            const result = await webSearchMCPTool.invoke({ query });
+            console.log(result);
+            return result;
+          } catch (error) {
+            console.error("MCP search error:", error);
+            return `web search failed: ${error.message}`;
+          }
+        },
+      }),
+    );
+  }
+  if (weatherMCPTool) {
+    finalTools.push(
+      new DynamicStructuredTool({
+        name: "get_weather",
+        description: `Get the live current weather and temperature for a location using a live weather API.
+        Always use this tool for current weather or temperature questions instead of web search.`,
+        schema: z.object({
+          location: z.string().describe("City or place name, e.g. 'Sambalpur'"),
+        }),
+        func: async ({ location }) => {
+          try {
+            const result = await weatherMCPTool.invoke({ location });
+            console.log(result);
+            return result;
+          } catch (error) {
+            console.error("MCP weather error:", error);
+            return `weather lookup failed: ${error.message}`;
+          }
+        },
+      }),
+    );
+  }
+  const llmWithTools = llm.bindTools(finalTools);
   const currentDateTime = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "full",
@@ -45,9 +97,16 @@ DATE ACCURACY RULES:
 3. Never present an outdated search result as current or as today's data.
 4. If the only available data is outdated, say clearly that the latest available data is from that older date.
 5. Include the date explicitly when reporting time-sensitive information.
-6. For weather, news, prices, or any time-sensitive question, ALWAYS call web_search for fresh results, even if an earlier search result exists in the conversation history.
+6. For news, prices, or other time-sensitive questions, ALWAYS call web_search for fresh results, even if an earlier search result exists in the conversation history.
 7. Never reuse an older tool result from conversation history as current. Base time-sensitive answers only on the latest tool result from the current turn.
 8. When answering weather or other time-sensitive questions, state today's exact date from CURRENT DATE AND TIME.
+
+WEATHER RULES:
+1. For ANY question about current weather or temperature, ALWAYS call get_weather with the location name. Never use web_search for live weather or temperature.
+2. Base the weather answer only on the get_weather result from the current turn, and report the temperature and condition from it.
+3. Report the local date/time from the get_weather result when available.
+4. If get_weather is unavailable or fails, say live weather data is unavailable. Do not substitute an outdated web search result or guess a temperature.
+5. Never present a weather snippet from web_search dated before today as current weather.
 
 DEFAULT SETTINGS:
 - Timezone: Asia/Kolkata.
@@ -175,7 +234,7 @@ IMPORTANT ACTION RULE:
       messages: [response],
     };
   };
-  const toolNode = new ToolNode(mcpTools);
+  const toolNode = new ToolNode(finalTools);
 
   const routeAfterChat = (state) => {
     const messages = state.messages || [];
