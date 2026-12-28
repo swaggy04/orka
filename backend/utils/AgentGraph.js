@@ -6,7 +6,7 @@ import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
 import { SystemMessage } from "@langchain/core/messages";
-import { getMcpTools } from "../mcp/langgraph-mcp";
+import { getMcpTools } from "../mcp/langgraph-mcp.js";
 dotenv.config();
 
 const llm = new ChatGroq({
@@ -37,6 +37,17 @@ CURRENT DATE AND TIME:
 - Current date and time in Asia/Kolkata: ${currentDateTime}
 - Resolve today, tomorrow, and weekday references using this timestamp.
 - Do not ask the user to confirm a date that can be resolved.
+- Always use this as the exact current date. Never present an older date as today.
+
+DATE ACCURACY RULES:
+1. When stating today's date, always use the CURRENT DATE AND TIME above.
+2. If web search results are dated before today, treat them as outdated data.
+3. Never present an outdated search result as current or as today's data.
+4. If the only available data is outdated, say clearly that the latest available data is from that older date.
+5. Include the date explicitly when reporting time-sensitive information.
+6. For weather, news, prices, or any time-sensitive question, ALWAYS call web_search for fresh results, even if an earlier search result exists in the conversation history.
+7. Never reuse an older tool result from conversation history as current. Base time-sensitive answers only on the latest tool result from the current turn.
+8. When answering weather or other time-sensitive questions, state today's exact date from CURRENT DATE AND TIME.
 
 DEFAULT SETTINGS:
 - Timezone: Asia/Kolkata.
@@ -156,27 +167,31 @@ IMPORTANT ACTION RULE:
 - Do not ask for approval in your chat response.
 - Never claim an action succeeded unless the tool confirms success.
 `;
+
   const chatNode = async (state) => {
-    const response = await llmWithTools.invoke([new SystemMessage()]);
+    const recentMessages = state.messages.slice(-4);
+    const response = await llmWithTools.invoke([new SystemMessage(systemPrompt), ...recentMessages]);
     return {
       messages: [response],
     };
   };
   const toolNode = new ToolNode(mcpTools);
-  const actionApprovalNode = () => {};
 
-  const routeAfterChat = () => {};
-  const routeAfterApproval = () => {};
+  const routeAfterChat = (state) => {
+    const messages = state.messages || [];
+    const lastMessage = messages[messages.length - 1];
+    if (!lastMessage.tool_calls?.length) {
+      return "__end__";
+    }
+    return "tools";
+  };
 
   const workflow = new StateGraph(MessagesAnnotation)
     .addNode("chatNode", chatNode)
-    .addNode("tools", ToolNode)
-    .addNode("actionApprovalNode", actionApprovalNode)
+    .addNode("tools", toolNode)
     .addEdge("__start__", "chatNode")
     .addConditionalEdges("chatNode", routeAfterChat)
-    .addEdge("tools", "chatNode")
-    .addConditionalEdges("actionApprovalNode", "routeAfterApproval")
-    .addEdge("chatNode", "__end__");
+    .addEdge("tools", "chatNode");
 
   const chatAgentGraph = workflow.compile({ checkpointer });
   return chatAgentGraph;

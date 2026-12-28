@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { chat } from "@/features/chat";
+import { agentChat, chat } from "@/features/chat";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -90,8 +90,19 @@ function Home() {
       },
     ]);
 
-    if (selectedAgent==="") {
+    if (selectedAgent === "") {
       const res = await chat(text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            typeof res === "string" ? res : res?.aiResponse || res?.response?.data?.message || "something went wrong",
+        },
+      ]);
+      return;
+    } else {
+      const res = await agentChat(message, selectedAgent);
       setMessages((prev) => [
         ...prev,
         {

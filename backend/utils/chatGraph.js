@@ -2,8 +2,8 @@ import { StateGraph, MessagesAnnotation } from "@langchain/langgraph";
 import { ChatGroq } from "@langchain/groq";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import { MongoClient } from "mongodb";
-import dotenv from "dotenv"
-dotenv.config()
+import dotenv from "dotenv";
+dotenv.config();
 
 const llm = new ChatGroq({
   model: "openai/gpt-oss-120b",
@@ -16,7 +16,9 @@ const llm = new ChatGroq({
 const client = new MongoClient(process.env.MONGODB_URL);
 const checkpointer = new MongoDBSaver({ client, dbName: "langgraph" });
 const chatNode = async (state) => {
-  const response = await llm.invoke(state.messages);
+  const recentMessages = state.messages.slice(-4);
+
+  const response = await llm.invoke(recentMessages);
 
   return {
     messages: [response],
