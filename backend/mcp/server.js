@@ -2,8 +2,15 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { TavilySearch } from "@langchain/tavily";
-import dotenv from "dotenv"
-dotenv.config()
+import dotenv from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const __fileName = fileURLToPath(import.meta.url);
+const dirName = path.dirname(__fileName);
+dotenv.config({
+  path: path.resolve(dirName, "../.env"),
+});
+
 const server = new McpServer({
   name: "Orka-mcp-sever",
   version: "1.0.0",
@@ -11,14 +18,8 @@ const server = new McpServer({
 const tavilySearch = new TavilySearch({
   maxResults: 5,
   topic: "general",
-  // includeAnswer: false,
-  // includeRawContent: false,
-  // includeImages: false,
-  // includeImageDescriptions: false,
-  // searchDepth: "basic",
-  // timeRange: "day",
-  // includeDomains: [],
-  // excludeDomains: [],
+  timeRange: "day",
+  tavilyApiKey: process.env.TAVILY_API_KEY,
 });
 server.registerTool(
   "web_search",
@@ -35,7 +36,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: result,
+            text: JSON.stringify(result),
           },
         ],
       };

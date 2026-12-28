@@ -32,12 +32,12 @@ export const Agentchat = async (req, res) => {
     }
 
     const threadId = String(req.user._id).toString();
-    const existingAgent = await Agent.findOne({ name: agent });
+    const existingAgent = await Agent.findOne({ _id: agent, userId: req.user._id });
     if (!existingAgent) {
       return res.status(400).json({ message: "agent not found " });
     }
-    const graph = await createAgentGraph.invoke(existingAgent, req.user._id);
-    const result = await agent.invoke(
+    const graph = await createAgentGraph(existingAgent, req.user._id);
+    const result = await graph.invoke(
       {
         messages: [new HumanMessage(message)],
       },
@@ -46,7 +46,7 @@ export const Agentchat = async (req, res) => {
       },
     );
 
-    const lastMessage = data.messages[data.messages.length - 1].content;
+    const lastMessage = result.messages[result.messages.length - 1].content;
     return res.status(200).json({ aiResponse: lastMessage });
   } catch (error) {
     return res.status(200).json({ message: `chat controller error ${error}` });
