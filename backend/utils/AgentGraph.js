@@ -24,7 +24,20 @@ const checkpointer = new MongoDBSaver({ client, dbName: "langgraph" });
 const findTool = (tools, names) => {
   return tools.find((tool) => names?.includes(tool.name));
 };
+const limitMessageContext = (message, maxChars = 4000) => {
+  if (typeof message.content !== "string") {
+    return message;
+  }
 
+  if (message.content.length <= maxChars) {
+    return message;
+  }
+
+  return {
+    ...message,
+    content: message.content.slice(0, 4000) + "\n[content truncated]",
+  };
+};
 export const createAgentGraph = async (agent, userId) => {
   const mcpTools = await getMcpTools();
   console.log(mcpTools.map((tool) => tool.name));
@@ -83,7 +96,13 @@ export const createAgentGraph = async (agent, userId) => {
   }).format(new Date());
 
   const systemPrompt = `
+Your name is ${agent.name}.
+
 ${agent.instructions || "You are Orka AI, a helpful personal assistant."}
+
+KNOWLEDGE BASE:
+${agent.knowledgeBase || "No additional knowledge provided."}
+Use the knowledge base as factual context about the user and yourself. If asked about information present in it, answer from it accurately.
 
 CURRENT DATE AND TIME:
 - Current date and time in Asia/Kolkata: ${currentDateTime}
@@ -228,7 +247,7 @@ IMPORTANT ACTION RULE:
 `;
 
   const chatNode = async (state) => {
-    const recentMessages = state.messages.slice(-4);
+    const recentMessages = state.messages.slice(-4).map((message) => limitMessageContext(message));
     const response = await llmWithTools.invoke([new SystemMessage(systemPrompt), ...recentMessages]);
     return {
       messages: [response],
