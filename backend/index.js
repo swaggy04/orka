@@ -6,7 +6,6 @@ import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.route.js";
 import agentRouter from "./routes/agent.route.js";
 import chatRouter from "./routes/chat.route.js";
-import { getMcpTools } from "./mcp/langgraph-mcp.js";
 
 dotenv.config();
 
