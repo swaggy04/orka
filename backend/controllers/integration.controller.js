@@ -1,5 +1,6 @@
 import { googleOAuthClient, scopes } from "../config/googleOAuth.js";
 import jwt from "jsonwebtoken";
+import Integration from "../models/integration.model.js";
 export const connectGoogle = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -17,13 +18,80 @@ export const connectGoogle = async (req, res) => {
       state,
     });
     return res.status(200).json({
-      success:"true",
-      url
-    })
+      success: "true",
+      url,
+    });
   } catch (error) {
     return res.status(500).json({
-      success:"false",
-      message:`connect google error ${error}`
-    })
+      success: "false",
+      message: `connect google error ${error}`,
+    });
   }
+};
+
+export const googleCallback = async (req, res) => {
+  try {
+    const { code, state, error } = req.query;
+
+    if (error) {
+      return res.status(400).json({
+        message: "Google Authorization failed",
+      });
+    }
+
+    const decoded = jwt.verify(state, process.env.JWT_SECRET);
+
+    if (decoded.purpose !== "google-oauth" || !decoded.userId) {
+      return res.status(400).json({
+        message: "invalid oauth state",
+      });
+    }
+
+    const { tokens } = googleOAuthClient.getToken(code);
+    googleOAuthClient.setCredentials(tokens);
+
+    const oauth2 = google.oauth2({
+      version: "v2",
+      auth: googleOAuthClient,
+    });
+
+    const { data: profile } = await oauth2.userinfo.get();
+
+    if (!profile.id || !profile.email) {
+      return res.status(400).json({
+        message: "unable to identify google account",
+      });
+    }
+    const filter = {
+      userId: decoded.userId,
+      provider: "google",
+      providerAccountId: profile.id,
+    };
+
+    let connection = await Integration.findOne(filter).select("+tokens.accessToken +tokens.refreshToken");
+
+    if (!connection) {
+      connection = new Integration({
+        ...filter,
+        services: [],
+        tokens: [],
+      });
+    }
+    connection.services = [...new Set([...(connection.services || []), "gmail", "google_calendar"])];
+
+    connection.account = {
+      ...connection.account?.toObject?.(),
+      email: profile.email,
+      displayName: profile.name || "",
+    };
+    connection.scopes = tokens.scope ? tokens.scope.split(" ") : scopes;
+
+    if (tokens.access_token) {
+      connection.tokens.accessToken = tokens.access_token;
+    }
+
+    if (tokens.refresh_token) {
+      connection.tokens.refreshToken = tokens.refresh_token;
+    }
+  } catch (error) {}
 };
