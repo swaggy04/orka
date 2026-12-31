@@ -1,6 +1,7 @@
 import { googleOAuthClient, scopes } from "../config/googleOAuth.js";
 import jwt from "jsonwebtoken";
 import Integration from "../models/integration.model.js";
+import { encrypt } from "../config/encrypt-decrypt.js";
 export const connectGoogle = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -87,11 +88,25 @@ export const googleCallback = async (req, res) => {
     connection.scopes = tokens.scope ? tokens.scope.split(" ") : scopes;
 
     if (tokens.access_token) {
-      connection.tokens.accessToken = tokens.access_token;
+      connection.tokens.accessToken = encrypt(tokens.access_token);
     }
 
     if (tokens.refresh_token) {
-      connection.tokens.refreshToken = tokens.refresh_token;
+      connection.tokens.refreshToken = encrypt(tokens.refresh_token);
     }
-  } catch (error) {}
+    if (tokens.expiry_date) {
+      connection.tokens.expiresAt = new Date(tokens.expiry_date);
+    }
+
+    connection.status = "connected";
+    connection.connectedAt = new Date();
+
+    await connection.save();
+
+    return res.redirect(`${process.env.FRONTEND_URL}/integrations?google=connected`);
+  } catch (error) {
+    return res.status(500).json({
+      message: `google callback error ${error}`,
+    });
+  }
 };
