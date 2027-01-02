@@ -7,7 +7,8 @@ export const connectGoogle = async (req, res) => {
     const userId = req.user._id;
     const state = jwt.sign(
       {
-        userId,
+        userId: String(userId),
+
         purpose: "google-oauth",
       },
       process.env.JWT_SECRET,
@@ -17,6 +18,7 @@ export const connectGoogle = async (req, res) => {
       access_type: "offline",
       scope: scopes,
       state,
+      prompt: "concent",
     });
     return res.status(200).json({
       success: "true",
@@ -107,6 +109,46 @@ export const googleCallback = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       message: `google callback error ${error}`,
+    });
+  }
+};
+const INSTAGRAM_APP_ID = process.env.INSTAGRAM_APP_ID;
+const INSTAGRAM_APP_SECRET = process.env.INSTAGRAM_APP_SECRET;
+const INSTAGRAM_CONFIG_ID = process.env.INSTAGRAM_CONFIG_ID;
+const INSTAGRAM_REDIRECT_URI = process.env.INSTAGRAM_REDIRECT_URI;
+const INSTAGRAM_GRAPH_VERSION = process.env.INSTAGRAM_GRAPH_VERSION || "v23.0";
+
+const INSTAGRAM_SCOPES = ["instagram_basic", "instagram_content_publish"];
+export const connectInstagram = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const state = jwt.sign(
+      {
+        userId: String(userId),
+        purpose: "instagram-oauth",
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "10m" },
+    );
+    const params = new URLSearchParams({
+      client_id: INSTAGRAM_APP_ID,
+      config_id: INSTAGRAM_CONFIG_ID,
+      display: "popup",
+      override_default_response_type: "true",
+      redirect_uri: INSTAGRAM_REDIRECT_URI,
+      response_type: "code",
+      state,
+      prompt: "login",
+    });
+    const url = `https://www.facebook.com/dialog/oauth?${params.toString()}`;
+    return res.status(200).json({
+      success: "true",
+      url,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: "false",
+      message: `connect instagram error ${error}`,
     });
   }
 };
